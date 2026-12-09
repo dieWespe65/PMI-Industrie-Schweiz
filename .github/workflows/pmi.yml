@@ -1,0 +1,44 @@
+on:
+  schedule:
+    # Tage 1 bis 7, 16:00 Uhr: gesendet wird, sobald der neue Wert vorliegt (nur einmal)
+    - cron: "0 16 1-7 * *"
+      timezone: "Europe/Zurich"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Test: aktuellen Verlauf sofort senden (1 = ja)"
+        required: false
+        default: ""
+      monat:
+        description: "Nur bei Handeingabe: Monat als JJJJ-MM (z. B. 2026-12)"
+        required: false
+        default: ""
+      wert:
+        description: "Nur bei Handeingabe: PMI-Wert (z. B. 54.2)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  senden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install matplotlib
+      - run: python pmi.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST: ${{ inputs.test }}
+          PMI_MONAT: ${{ inputs.monat }}
+          PMI_WERT: ${{ inputs.wert }}
+      - name: Verlauf speichern
+        run: |
+          git config user.name "pmi-bot"
+          git config user.email "pmi-bot@users.noreply.github.com"
+          git add data/pmi.csv data/pmi.png
+          git diff --cached --quiet || (git commit -m "PMI-Verlauf aktualisiert" && git push)
