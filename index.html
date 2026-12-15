@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PMI Industrie Schweiz</title>
+<style>
+:root{--bg:#f6f8fa;--card:#fff;--ink:#1d2a33;--mute:#6b7a86;--line:#1f6fb5;--grid:#e3e8ec;--up:#1a7f4b;--down:#b3402a}
+@media(prefers-color-scheme:dark){:root{--bg:#12181d;--card:#1b232a;--ink:#eaf0f4;--mute:#93a3af;--line:#5ea8e8;--grid:#2c3741;--up:#4cc38a;--down:#f08a74}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:900px;margin:auto;padding:22px 16px 50px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:var(--mute);font-size:14px;margin-bottom:18px}
+.card{background:var(--card);border-radius:14px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
+.hero{display:flex;gap:28px;flex-wrap:wrap;align-items:baseline}
+.big{font-size:52px;font-weight:700;line-height:1}.lbl{color:var(--mute);font-size:13px;margin-top:4px}
+.chg{font-size:20px;font-weight:600}.up{color:var(--up)}.down{color:var(--down)}
+.tag{display:inline-block;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;background:var(--grid)}
+svg{width:100%;height:auto;display:block;touch-action:none}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:8px;font-size:13px;display:none;white-space:nowrap}
+.wrap{position:relative}
+.btns{display:flex;gap:8px;margin-bottom:10px}.btns button{border:1px solid var(--grid);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:16px;cursor:pointer;font-size:13px}
+.btns button.on{background:var(--line);color:#fff;border-color:var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:left}th{color:var(--mute);font-weight:600}td:nth-child(n+2),th:nth-child(n+2){text-align:right}
+details summary{cursor:pointer;font-weight:600}
+.foot{color:var(--mute);font-size:12px;text-align:center;margin-top:12px}
+</style></head><body><main>
+<h1>PMI Industrie Schweiz</h1>
+<div class="sub">Einkaufsmanagerindex procure.ch / UBS · über 50 = Expansion, unter 50 = Schrumpfung</div>
+<div class="card hero" id="hero"></div>
+<div class="card">
+ <div class="btns" id="btns"><button data-n="12">12 Monate</button><button data-n="18" class="on">18 Monate</button><button data-n="36">3 Jahre</button><button data-n="999">Alles</button></div>
+ <div class="wrap"><svg id="ch" viewBox="0 0 860 400" role="img" aria-label="Liniendiagramm PMI Industrie Schweiz"></svg><div class="tip" id="tip"></div></div>
+</div>
+<div class="card"><details><summary>Tabelle anzeigen</summary><table id="tb"></table></details></div>
+<div class="foot" id="foot"></div>
+</main>
+<script>
+const M=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+const lab=m=>{const[j,mm]=m.split('-');return M[+mm-1]+' '+j.slice(2)};
+const $=s=>document.querySelector(s);let D=[],N=18;
+fetch('data/pmi.csv?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
+ D=t.trim().split('\n').slice(1).map(l=>{const[m,w]=l.split(',');return{m,w:+w}}).filter(d=>d.m&&!isNaN(d.w)).sort((a,b)=>a.m<b.m?-1:1);
+ hero();draw();table()}).catch(()=>{$('#hero').textContent='Daten konnten nicht geladen werden.'});
+function hero(){const a=D[D.length-1],b=D[D.length-2],d=b?a.w-b.w:0;
+ $('#hero').innerHTML=`<div><div class="big">${a.w.toFixed(1)}</div><div class="lbl">${lab(a.m)}</div></div>
+ <div><div class="chg ${d>0?'up':d<0?'down':''}">${d>0?'▲':d<0?'▼':'►'} ${d>=0?'+':''}${d.toFixed(1)}</div><div class="lbl">zum Vormonat${b?' ('+b.w.toFixed(1)+')':''}</div></div>
+ <div><span class="tag">${a.w>50?'Expansion':a.w<50?'Schrumpfung':'unverändert'}</span></div>`;
+ $('#foot').textContent='Letzte Aktualisierung der Daten: '+lab(a.m)+' · Quelle: procure.ch / UBS'}
+function draw(){const d=D.slice(-N),W=860,H=400,L=44,R=20,T=24,B=56,
+ lo=Math.floor(Math.min(50,...d.map(x=>x.w))-2),hi=Math.ceil(Math.max(50,...d.map(x=>x.w))+2),
+ X=i=>L+(d.length>1?i*(W-L-R)/(d.length-1):0),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+ let s='';for(let v=lo;v<=hi;v+=2)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+ s+=`<line x1="${L}" x2="${W-R}" y1="${Y(50)}" y2="${Y(50)}" stroke="var(--mute)" stroke-dasharray="5 4"/><text x="${W-R}" y="${Y(50)+14}" text-anchor="end" font-size="11" fill="var(--mute)">50 = keine Veränderung</text>`;
+ const step=Math.ceil(d.length/12);d.forEach((x,i)=>{if(i%step===0||i===d.length-1)s+=`<text transform="translate(${X(i)},${H-B+16}) rotate(-40)" text-anchor="end" font-size="11" fill="var(--mute)">${lab(x.m)}</text>`});
+ s+=`<polyline fill="none" stroke="var(--line)" stroke-width="2.5" stroke-linejoin="round" points="${d.map((x,i)=>X(i)+','+Y(x.w)).join(' ')}"/>`;
+ d.forEach((x,i)=>s+=`<circle cx="${X(i)}" cy="${Y(x.w)}" r="4" fill="var(--line)" stroke="var(--card)" stroke-width="2"/>`);
+ const l=d[d.length-1];s+=`<text x="${X(d.length-1)}" y="${Y(l.w)-12}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${l.w.toFixed(1)}</text>`;
+ s+=`<line id="cx" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="3 3" style="display:none"/><circle id="cd" r="6" fill="var(--line)" stroke="var(--card)" stroke-width="2" style="display:none"/><rect id="hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/>`;
+ const svg=$('#ch');svg.innerHTML=s;const hit=$('#hit'),tip=$('#tip');
+ const mv=e=>{const r=svg.getBoundingClientRect(),px=(e.touches?e.touches[0].clientX:e.clientX)-r.left,vx=px*W/r.width;
+  let i=Math.round((vx-L)/((W-L-R)/Math.max(d.length-1,1)));i=Math.max(0,Math.min(d.length-1,i));const x=d[i];
+  $('#cx').setAttribute('x1',X(i));$('#cx').setAttribute('x2',X(i));$('#cd').setAttribute('cx',X(i));$('#cd').setAttribute('cy',Y(x.w));
+  ['#cx','#cd'].forEach(q=>$(q).style.display='');tip.style.display='block';tip.textContent=lab(x.m)+': '+x.w.toFixed(1);
+  tip.style.left=Math.min(X(i)*r.width/W+10,r.width-110)+'px';tip.style.top=(Y(x.w)*r.height/H-34)+'px'};
+ hit.addEventListener('mousemove',mv);hit.addEventListener('touchmove',mv);hit.addEventListener('touchstart',mv);
+ hit.addEventListener('mouseleave',()=>{['#cx','#cd'].forEach(q=>$(q).style.display='none');tip.style.display='none'})}
+function table(){let h='<tr><th>Monat</th><th>PMI</th><th>Änderung</th></tr>';
+ for(let i=D.length-1;i>=Math.max(0,D.length-36);i--){const d=i?D[i].w-D[i-1].w:null;h+=`<tr><td>${lab(D[i].m)}</td><td>${D[i].w.toFixed(1)}</td><td>${d===null?'':(d>=0?'+':'')+d.toFixed(1)}</td></tr>`}
+ $('#tb').innerHTML=h}
+$('#btns').addEventListener('click',e=>{if(!e.target.dataset.n)return;N=+e.target.dataset.n;document.querySelectorAll('#btns button').forEach(b=>b.classList.toggle('on',b===e.target));draw()});
+</script></body></html>
